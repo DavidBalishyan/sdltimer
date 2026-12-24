@@ -10,4 +10,5 @@
 - Colon blinks once per second while running
 - Resizable window
 - Controls: `SPACE` (start/pause), `R` (reset), `ESC` (quit)
+- 24-hour clock mode via `--clock` / `-c` showing local `HH:MM:SS`
 

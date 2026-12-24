@@ -10,6 +10,19 @@ void Timer_Init(Timer *t, int seconds) {
     t->start_time = 0;
     t->paused_duration = 0;
     t->pause_start = 0;
+    t->clock_mode = clibx_false;
+}
+
+void Timer_InitClock(Timer *t) {
+    t->clock_mode = clibx_true;
+    t->count_up = clibx_false;
+    t->total_ms = 0;
+    t->remaining_ms = 0;
+    t->running = clibx_false;
+    t->finished = clibx_false;
+    t->start_time = 0;
+    t->paused_duration = 0;
+    t->pause_start = 0;
 }
 
 void Timer_Toggle(Timer *t) {
@@ -36,6 +49,14 @@ void Timer_Reset(Timer *t) {
 }
 
 void Timer_Update(Timer *t) {
+    if (t->clock_mode) {
+        SDL_Time now;
+        SDL_DateTime dt;
+        if (SDL_GetCurrentTime(&now) && SDL_TimeToDateTime(now, &dt, true)) {
+            t->remaining_ms = (dt.hour * 3600 + dt.minute * 60 + dt.second) * 1000;
+        }
+        return;
+    }
     if (t->finished || !t->running) return;
     Uint64 now = SDL_GetTicks();
     Uint64 elapsed = (now - t->start_time) - t->paused_duration;
@@ -86,7 +107,7 @@ void Timer_Render(SDL_Renderer *r, Timer *t, int win_w, int win_h) {
     int secs = remaining % 60;
 
     int ndigits, ncolon, digits[6];
-    if (hours >= 1) {
+    if (t->clock_mode || hours >= 1) {
         ndigits = 6; ncolon = 2;
         digits[0] = hours / 10; digits[1] = hours % 10;
         digits[2] = mins / 10;  digits[3] = mins % 10;
@@ -113,7 +134,10 @@ void Timer_Render(SDL_Renderer *r, Timer *t, int win_w, int win_h) {
     float start_y = (win_h - dh) * 0.5f;
 
     Uint8 rc, gc, bc, br, bg, bb;
-    if (t->finished) {
+    if (t->clock_mode) {
+        rc = 255; gc = 255; bc = 255;
+        br = 5;   bg = 5;   bb = 8;
+    } else if (t->finished) {
         clibx_bool flash = (SDL_GetTicks() / 500) & 1;
         if (flash) { rc = 40;  gc = 255; bc = 40;  br = 0;  bg = 40; bb = 0;  }
         else       { rc = 0;   gc = 60;  bc = 0;   br = 0;  bg = 10; bb = 0;  }
@@ -161,8 +185,9 @@ void Timer_Render(SDL_Renderer *r, Timer *t, int win_w, int win_h) {
     }
 
     SDL_SetRenderDrawColor(r, rc, gc, bc, 255);
-    if (t->finished || t->running || t->start_time != 0) {
-        clibx_bool show = t->finished || !t->running || (secs % 2 == 0);
+    if (t->clock_mode || t->finished || t->running || t->start_time != 0) {
+        clibx_bool show = t->clock_mode ? (secs % 2 == 0)
+                                        : (t->finished || !t->running || (secs % 2 == 0));
         if (show) {
             float ds = dw * 0.10f;
             for (int c = 0; c < ncolon; c++) {

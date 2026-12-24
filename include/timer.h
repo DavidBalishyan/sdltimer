@@ -11,12 +11,14 @@ typedef struct {
     clibx_bool running;
     clibx_bool finished;
     clibx_bool count_up;
+    clibx_bool clock_mode;
     Uint64 start_time;
     Uint64 paused_duration;
     Uint64 pause_start;
 } Timer;
 
 void Timer_Init(Timer *t, int seconds);
+void Timer_InitClock(Timer *t);
 void Timer_Toggle(Timer *t);
 void Timer_Reset(Timer *t);
 void Timer_Update(Timer *t);

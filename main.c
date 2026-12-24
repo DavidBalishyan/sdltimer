@@ -29,6 +29,7 @@ static void print_help(void) {
     printf("\n");
     printf("Opens an SDL3 window with a 7-segment countdown display.\n");
     printf("Without an argument the timer counts up indefinitely.\n");
+    printf("With --clock it displays the current local time in 24-hour format.\n");
     printf("\n");
     printf("TIMER_DURATION can be:\n");
     printf("  a plain number   treated as seconds  (e.g. 90)\n");
@@ -43,8 +44,10 @@ static void print_help(void) {
     printf("  SPACE   start / pause\n");
     printf("  R       reset\n");
     printf("  ESC     quit\n");
+    printf("  (in --clock mode only ESC quits)\n");
     printf("\n");
     printf("Options:\n");
+    printf("  -c, --clock    show current time in 24-hour format (HH:MM:SS)\n");
     printf("  -h, --help     show this help and exit\n");
     printf("  -v, --version  show version and exit\n");
 }
@@ -55,6 +58,7 @@ static void print_version(void) {
 
 int main(int argc, char *argv[]) {
     int seconds = 0;
+    clibx_bool clock_mode = clibx_false;
 
     if (argc > 1) {
         if (STREQ(argv[1], "--help") || STREQ(argv[1], "-h")) {
@@ -65,11 +69,20 @@ int main(int argc, char *argv[]) {
             print_version();
             return EXIT_SUCCESS;
         }
-        seconds = parse_seconds(argv[1]);
-        if (seconds <= 0) {
-            fprintf(stderr, "error: invalid duration '%s'\n", argv[1]);
-            fprintf(stderr, "Try '" NAME " --help' for usage.\n");
-            return EXIT_FAILURE;
+        if (STREQ(argv[1], "--clock") || STREQ(argv[1], "-c")) {
+            if (argc > 2) {
+                fprintf(stderr, "error: --clock cannot be combined with other arguments\n");
+                fprintf(stderr, "Try '" NAME " --help' for usage.\n");
+                return EXIT_FAILURE;
+            }
+            clock_mode = clibx_true;
+        } else {
+            seconds = parse_seconds(argv[1]);
+            if (seconds <= 0) {
+                fprintf(stderr, "error: invalid duration '%s'\n", argv[1]);
+                fprintf(stderr, "Try '" NAME " --help' for usage.\n");
+                return EXIT_FAILURE;
+            }
         }
     }
 
@@ -88,11 +101,17 @@ int main(int argc, char *argv[]) {
     }
 
     Timer timer;
-    Timer_Init(&timer, seconds);
-    if (seconds > 0)
-        LOG(NAME " set for %d seconds. SPACE=start/pause  R=reset  ESC=quit", seconds);
-    else
-        LOG(NAME " counting up. SPACE=start/pause  R=reset  ESC=quit");
+    if (clock_mode) {
+        Timer_InitClock(&timer);
+        Timer_Update(&timer);
+        LOG(NAME " clock (24-hour). ESC=quit");
+    } else {
+        Timer_Init(&timer, seconds);
+        if (seconds > 0)
+            LOG(NAME " set for %d seconds. SPACE=start/pause  R=reset  ESC=quit", seconds);
+        else
+            LOG(NAME " counting up. SPACE=start/pause  R=reset  ESC=quit");
+    }
 
     clibx_bool quit = clibx_false;
     int prev_state = -1;
@@ -103,12 +122,12 @@ int main(int argc, char *argv[]) {
             if (e.type == SDL_EVENT_QUIT) {
                 quit = true;
             } else if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) {
-                if (e.key.key == SDLK_SPACE) {
-                    Timer_Toggle(&timer);
-                } else if (e.key.key == SDLK_R) {
-                    Timer_Reset(&timer);
-                } else if (e.key.key == SDLK_ESCAPE) {
+                if (e.key.key == SDLK_ESCAPE) {
                     quit = true;
+                } else if (!clock_mode && e.key.key == SDLK_SPACE) {
+                    Timer_Toggle(&timer);
+                } else if (!clock_mode && e.key.key == SDLK_R) {
+                    Timer_Reset(&timer);
                 }
             }
         }
@@ -122,15 +141,17 @@ int main(int argc, char *argv[]) {
 
         SDL_RenderPresent(ren);
 
-        if (timer.finished && prev_state != 2) {
-            SDL_SetWindowTitle(win, NAME " - FINISHED!");
-            prev_state = 2;
-        } else if (!timer.running && timer.start_time != 0 && !timer.finished && prev_state != 1) {
-            SDL_SetWindowTitle(win, NAME " - PAUSED");
-            prev_state = 1;
-        } else if (timer.running && prev_state != 0) {
-            SDL_SetWindowTitle(win, NAME);
-            prev_state = 0;
+        if (!clock_mode) {
+            if (timer.finished && prev_state != 2) {
+                SDL_SetWindowTitle(win, NAME " - FINISHED!");
+                prev_state = 2;
+            } else if (!timer.running && timer.start_time != 0 && !timer.finished && prev_state != 1) {
+                SDL_SetWindowTitle(win, NAME " - PAUSED");
+                prev_state = 1;
+            } else if (timer.running && prev_state != 0) {
+                SDL_SetWindowTitle(win, NAME);
+                prev_state = 0;
+            }
         }
 
         SDL_Delay(16);

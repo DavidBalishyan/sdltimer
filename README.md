@@ -45,6 +45,7 @@ The install prefix can be overridden:
 ## usage
 
     sdltimer [TIMER_DURATION]
+    sdltimer --clock
 
 Without an argument the timer counts up from zero indefinitely.
 With an argument it counts down from the given duration:
@@ -55,6 +56,11 @@ With an argument it counts down from the given duration:
     sdltimer 1h          1 hour
     sdltimer 1h30m       1 hour 30 minutes
     sdltimer 1h30m20s    1 hour 30 minutes 20 seconds
+
+To show the current local time in 24-hour format (`HH:MM:SS`):
+
+    sdltimer --clock
+    sdltimer -c
 
 For help or version info:
 
@@ -69,17 +75,21 @@ Once the window opens:
     R       reset
     ESC     quit
 
+In clock mode only `ESC` (or closing the window) quits.
+
 ## colours
 
   - **Running (countdown)** - smoothly shifts green &rarr; yellow &rarr; red as time
     drains, giving a visual cue of remaining time.
   - **Running (count-up)** - cycles through the same spectrum; the cycle
     period is configurable via `COUNTUP_CYCLE_SECS` in `config.h`.
+  - **Clock** - bright white.
   - **Paused** - dim amber.
   - **Finished** - flashing green.
 
-The colon blinks once per second while running. The display shows HH:MM:SS
-when an hour or more remains, otherwise MM:SS.
+The colon blinks once per second while running and in clock mode. The display
+shows HH:MM:SS when an hour or more remains, otherwise MM:SS; clock mode
+always shows 24-hour HH:MM:SS.
 
 ## how it works
 

@@ -3,23 +3,31 @@
 sdltimer \- SDL3 countdown / count-up timer with 7-segment display
 .SH SYNOPSIS
 .B sdltimer
-[\fIduration\fR]
+[\fIduration\fR | \fB\-\-clock\fR]
 .SH DESCRIPTION
 .B sdltimer
 opens an SDL3 window with a 7-segment digital display.
 .PP
 If a duration is given the timer counts down from that value.
 Without an argument it counts up from zero indefinitely.
+With \fB\-\-clock\fR the window displays the current local time
+in 24-hour HH:MM:SS format instead of a timer.
 .PP
 The display shows HH:MM:SS when an hour or more remains,
-otherwise MM:SS. The colon blinks once per second while
-counting. Timer state is reflected in the window title.
+otherwise MM:SS; clock mode always shows HH:MM:SS.
+The colon blinks once per second while counting or in clock mode.
+Timer state is reflected in the window title.
 .PP
 While running the digit colour changes dynamically:
 green when plenty of time remains, shifting through yellow
 to red as the timer approaches zero. In count-up mode the
-colour cycles through the same spectrum.
+colour cycles through the same spectrum. In clock mode the
+digits are bright white.
 .SH OPTIONS
+.TP
+.BR \-c ", " \-\-clock
+Show the current local time in 24-hour HH:MM:SS format. Cannot be
+combined with a duration. Only ESC or closing the window quits.
 .TP
 .BR \-h ", " \-\-help
 Show help and exit.
@@ -44,6 +52,7 @@ Examples:
 .RE
 .RE
 .SH CONTROLS
+In clock mode only ESC and closing the window are active.
 .TP
 .B SPACE
 Start or pause.
