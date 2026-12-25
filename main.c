@@ -1,4 +1,5 @@
 #include <SDL3/SDL.h>
+#include <SDL3_ttf/SDL_ttf.h>
 #define CLIBX_NO_PREFIX
 #include "clibx.h"
 #include "config.h"
@@ -27,7 +28,7 @@ static int parse_seconds(const char *s) {
 static void print_help(void) {
     printf("Usage: " NAME " [TIMER_DURATION]\n");
     printf("\n");
-    printf("Opens an SDL3 window with a 7-segment countdown display.\n");
+    printf("Opens an SDL3 window with a large font-based countdown display.\n");
     printf("Without an argument the timer counts up indefinitely.\n");
     printf("With --clock it displays the current local time in 24-hour format.\n");
     printf("\n");
@@ -43,8 +44,9 @@ static void print_help(void) {
     printf("Controls:\n");
     printf("  SPACE   start / pause\n");
     printf("  R       reset\n");
+    printf("  T       cycle colour theme (Normal, Rainbow, Neon, CRT)\n");
     printf("  ESC     quit\n");
-    printf("  (in --clock mode only ESC quits)\n");
+    printf("  (in --clock mode only T and ESC are active)\n");
     printf("\n");
     printf("Options:\n");
     printf("  -c, --clock    show current time in 24-hour format (HH:MM:SS)\n");
@@ -89,6 +91,9 @@ int main(int argc, char *argv[]) {
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         ERROR("SDL_Init: %s", SDL_GetError());
     }
+    if (!TTF_Init()) {
+        ERROR("TTF_Init: %s", SDL_GetError());
+    }
 
     SDL_Window *win = SDL_CreateWindow(NAME, WIDTH, HEIGHT, WINDOW_FLAGS);
     if (!win) {
@@ -100,17 +105,22 @@ int main(int argc, char *argv[]) {
         ERROR("SDL_CreateRenderer: %s", SDL_GetError());
     }
 
+    TTF_Font *font = TTF_OpenFont(FONT_PATH, FONT_SIZE);
+    if (!font) {
+        ERROR("TTF_OpenFont(%s): %s", FONT_PATH, SDL_GetError());
+    }
+
     Timer timer;
     if (clock_mode) {
         Timer_InitClock(&timer);
         Timer_Update(&timer);
-        LOG(NAME " clock (24-hour). ESC=quit");
+        LOG(NAME " clock (24-hour). T=theme  ESC=quit");
     } else {
         Timer_Init(&timer, seconds);
         if (seconds > 0)
-            LOG(NAME " set for %d seconds. SPACE=start/pause  R=reset  ESC=quit", seconds);
+            LOG(NAME " set for %d seconds. SPACE=start/pause  R=reset  T=theme  ESC=quit", seconds);
         else
-            LOG(NAME " counting up. SPACE=start/pause  R=reset  ESC=quit");
+            LOG(NAME " counting up. SPACE=start/pause  R=reset  T=theme  ESC=quit");
     }
 
     clibx_bool quit = clibx_false;
@@ -124,6 +134,9 @@ int main(int argc, char *argv[]) {
             } else if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) {
                 if (e.key.key == SDLK_ESCAPE) {
                     quit = true;
+                } else if (e.key.key == SDLK_T) {
+                    Timer_CycleTheme(&timer);
+                    LOG("theme: %s", Timer_ThemeName(&timer));
                 } else if (!clock_mode && e.key.key == SDLK_SPACE) {
                     Timer_Toggle(&timer);
                 } else if (!clock_mode && e.key.key == SDLK_R) {
@@ -137,7 +150,7 @@ int main(int argc, char *argv[]) {
         int ww, wh;
         SDL_GetWindowSize(win, &ww, &wh);
 
-        Timer_Render(ren, &timer, ww, wh);
+        Timer_Render(ren, &timer, font, ww, wh);
 
         SDL_RenderPresent(ren);
 
@@ -159,6 +172,8 @@ int main(int argc, char *argv[]) {
 
     SDL_DestroyRenderer(ren);
     SDL_DestroyWindow(win);
+    TTF_CloseFont(font);
+    TTF_Quit();
     SDL_Quit();
     LOG("Goodbye!");
     return EXIT_SUCCESS;

@@ -98,7 +98,7 @@ function Invoke-MsvcBuild {
     }
 
     $cflags = "/nologo /W4 /Iinclude /I$sdlInclude /DGIT_HASH=`"unknown`""
-    $ldflags = "/link /LIBPATH:$sdlLib SDL3.lib"
+    $ldflags = "/link /LIBPATH:$sdlLib SDL3.lib SDL3_ttf.lib"
 
     if (-not (Test-Path $ObjDir)) { New-Item -ItemType Directory -Path $ObjDir | Out-Null }
 
@@ -135,7 +135,7 @@ function Invoke-MinGWBuild {
     }
 
     $cflags = "-Wall -Wextra -Iinclude -I$sdlInclude -DGIT_HASH=`"unknown`""
-    $ldflags = "-L$sdlLib -lSDL3"
+    $ldflags = "-L$sdlLib -lSDL3 -lSDL3_ttf"
 
     if (-not (Test-Path $ObjDir)) { New-Item -ItemType Directory -Path $ObjDir | Out-Null }
 
@@ -204,7 +204,7 @@ function Help {
     Write-Host "  Help    - Show this message"
     Write-Host
     Write-Host "Prerequisites:"
-    Write-Host "  - SDL3 (set `$env:SDL3_DIR or install to C:\SDL3)"
+    Write-Host "  - SDL3 and SDL3_ttf (set `$env:SDL3_DIR or install to C:\SDL3)"
     Write-Host "  - MSVC (Visual Studio) or MinGW-w64 (gcc) in PATH"
 }
 

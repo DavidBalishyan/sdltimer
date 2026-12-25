@@ -5,8 +5,9 @@ MANPAGE := man/man1/sdltimer.1
 
 GIT_HASH := $(shell git rev-parse HEAD 2>/dev/null || echo unknown)
 
-CFLAGS := -Wall -Wextra -Iinclude $(shell pkg-config --cflags sdl3) -DGIT_HASH=\"$(GIT_HASH)\"
-LIBS := $(shell pkg-config --libs sdl3)
+PKGS := sdl3 sdl3-ttf
+CFLAGS := -Wall -Wextra -Iinclude $(shell pkg-config --cflags $(PKGS)) -DGIT_HASH=\"$(GIT_HASH)\"
+LIBS := $(shell pkg-config --libs $(PKGS))
 OBJDIR := build
 
 .PHONY: default clean install uninstall help
@@ -33,7 +34,7 @@ sdltimer: $(OBJDIR)/main.o $(OBJDIR)/timer.o
 $(OBJDIR)/main.o: main.c include/timer.h include/config.h | $(OBJDIR)
 	$(CC) $(CFLAGS) -c -o $@ $<
 
-$(OBJDIR)/timer.o: timer.c include/timer.h | $(OBJDIR)
+$(OBJDIR)/timer.o: timer.c include/timer.h include/config.h | $(OBJDIR)
 	$(CC) $(CFLAGS) -c -o $@ $<
 
 install: sdltimer

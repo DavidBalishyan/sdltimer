@@ -11,4 +11,6 @@
 - Resizable window
 - Controls: `SPACE` (start/pause), `R` (reset), `ESC` (quit)
 - 24-hour clock mode via `--clock` / `-c` showing local `HH:MM:SS`
+- Switched from 7-segment rectangles to SDL3_ttf font rendering (`FONT_PATH` / `FONT_SIZE` in `config.h`)
+- Colour themes (Normal, Rainbow, Neon, CRT with scanlines), cycled with `T` in both timer and clock modes
 

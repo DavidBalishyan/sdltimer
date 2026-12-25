@@ -1,11 +1,12 @@
 # sdltimer
 
-Draws a big 7-segment digital countdown or count-up in an SDL3 window. Uses [**clibx**](https://github.com/DavidBalishyan/clibx) for logging and its
-boolean type.  Renders the whole thing with nothing but SDL3 rectangles (no fonts or textures needed).
+Draws a big font-based digital countdown, count-up, or 24-hour clock in an SDL3 window. Uses [**clibx**](https://github.com/DavidBalishyan/clibx) for logging and its
+boolean type, and [SDL3_ttf](https://github.com/libsdl-org/SDL_ttf) for text rendering.
 
 ## requirements
 
   - [SDL3](https://www.libsdl.org) (>= 3.2)
+  - [SDL3_ttf](https://github.com/libsdl-org/SDL_ttf) (>= 3.2)
   - [clibx](https://github.com/DavidBalishyan/clibx) (self contained in the source code)
   - a C compiler ([gcc](https://gcc.gnu.org), [clang](https://clang.llvm.org), or MSVC)
   - [pkg-config](https://gitlab.freedesktop.org/pkg-config/pkg-config) (Linux/macOS)
@@ -73,9 +74,10 @@ Once the window opens:
 
     SPACE   start / pause
     R       reset
+    T       cycle colour theme
     ESC     quit
 
-In clock mode only `ESC` (or closing the window) quits.
+In clock mode only `T` and `ESC` (or closing the window) are active.
 
 ## colours
 
@@ -85,7 +87,15 @@ In clock mode only `ESC` (or closing the window) quits.
     period is configurable via `COUNTUP_CYCLE_SECS` in `config.h`.
   - **Clock** - bright white.
   - **Paused** - dim amber.
-  - **Finished** - flashing green.
+     - **Finished** - flashing green.
+
+Press `T` to cycle through colour themes in both timer and clock mode:
+
+  - **Normal** - the colours above.
+  - **Rainbow** - continuously cycling saturated hues.
+  - **Neon** - pulsing cyan / magenta on dark purple.
+  - **CRT** - flickering phosphor green with scanlines (`CRT_SCANLINE_STEP`
+    and `CRT_SCANLINE_ALPHA` in `config.h`).
 
 The colon blinks once per second while running and in clock mode. The display
 shows HH:MM:SS when an hour or more remains, otherwise MM:SS; clock mode
@@ -94,15 +104,17 @@ always shows 24-hour HH:MM:SS.
 ## how it works
 
 The Timer struct stores the total duration (or zero for count-up) and tracks
-elapsed time with SDL_GetTicks(), subtracting out any pause time.  Each frame
-the display value (remaining or elapsed) is split into digits and drawn with
-the 7-segment patterns in SEG[]. Every segment is a filled rectangle
-positioned so all seven fit together without gaps.
+elapsed time with SDL_GetTicks(), subtracting out any pause time. In clock mode
+it reads local time with SDL_GetCurrentTime() and SDL_TimeToDateTime(). Each
+frame the display value is formatted as text and rendered with
+TTF_RenderText_Blended() using the font configured by FONT_PATH and FONT_SIZE in
+`include/config.h`, then scaled and centred in the window. Blinking colons are
+drawn as spaces on alternate seconds so the digits stay aligned.
 
 When a countdown hits zero the finished flag is set and the display flashes
 green every 500 ms.
 
-Both libraries are used at build time via pkg-config; clibx is header-only,
+SDL3 and SDL3_ttf are found at build time via pkg-config; clibx is header-only,
 so it costs nothing at link time.
 
 ## license

@@ -1,12 +1,12 @@
 .TH SDLTIMER 1 "2026-06-08" "sdltimer 1.0" "User Commands"
 .SH NAME
-sdltimer \- SDL3 countdown / count-up timer with 7-segment display
+sdltimer \- SDL3 countdown / count-up timer and clock with font display
 .SH SYNOPSIS
 .B sdltimer
 [\fIduration\fR | \fB\-\-clock\fR]
 .SH DESCRIPTION
 .B sdltimer
-opens an SDL3 window with a 7-segment digital display.
+opens an SDL3 window with a large font-based digital display.
 .PP
 If a duration is given the timer counts down from that value.
 Without an argument it counts up from zero indefinitely.
@@ -52,13 +52,17 @@ Examples:
 .RE
 .RE
 .SH CONTROLS
-In clock mode only ESC and closing the window are active.
+In clock mode only T, ESC, and closing the window are active.
 .TP
 .B SPACE
 Start or pause.
 .TP
 .B r
 Reset to the initial state (duration or zero).
+.TP
+.B t
+Cycle the colour theme: Normal, Rainbow, Neon, CRT. Works in clock
+mode as well. The CRT theme adds horizontal scanlines.
 .TP
 .B ESC
 Quit.
@@ -74,8 +78,12 @@ Finished
 Flashes green on and off every 500 ms.  Window title says FINISHED!.
 .SH BUILD
 .B sdltimer
-depends on SDL3 (>= 3.2) and clibx(self-contained header-only lib, lives in the project src). SDL3 should be discoverable
-through pkg-config. Just run
+depends on SDL3 (>= 3.2), SDL3_ttf (>= 3.2), and
+clibx (self-contained header-only lib, lives in the project src).
+SDL3 and SDL3_ttf should be discoverable through pkg-config.
+The font file and size are set by FONT_PATH and FONT_SIZE in
+.BR include/config.h .
+Just run
 .B make
 at the project root.
 .SH FILES
@@ -86,10 +94,6 @@ The binary (after install).
 .B /usr/local/share/man/man1/sdltimer.1
 This man page.
 .SH BUGS
-The 7-segment renderer uses integer math for segment positions, but
-SDL_FRect expects floats. On very small windows the segments may
-look squished.
-.PP
 Report bugs to the author or just fix them yourself.
 .SH AUTHOR
 David Balishyan <davidbalishyan12@gmail.com>
